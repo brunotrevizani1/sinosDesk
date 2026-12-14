@@ -2012,6 +2012,7 @@ pub fn block_input(v: bool) -> (bool, String) {
     let v = if v { TRUE } else { FALSE };
     unsafe {
         if BlockInput(v) == TRUE {
+            crate::platform::local_mouse::set_input_blocked(v == TRUE);
             (true, "".to_owned())
         } else {
             (false, format!("Error: {}", io::Error::last_os_error()))

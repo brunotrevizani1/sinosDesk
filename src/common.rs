@@ -2521,6 +2521,11 @@ pub fn load_custom_client() {
         .write()
         .unwrap()
         .insert("approve-mode".to_owned(), "click".to_owned());
+    // sinosDesk: the technician may always block the user's input; not offered in the settings.
+    config::OVERWRITE_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_ENABLE_BLOCK_INPUT.to_owned(), "Y".to_owned());
     // sinosDesk: fit the remote screen to the window instead of panning it with the mouse.
     config::DEFAULT_DISPLAY_SETTINGS
         .write()

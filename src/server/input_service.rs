@@ -1291,6 +1291,11 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
     crate::platform::windows::try_change_desktop();
     let buttons = evt.mask >> 3;
     let evt_type = evt.mask & MOUSE_TYPE_MASK;
+    // Button releases still pass, so a press made just before is never left stuck.
+    #[cfg(windows)]
+    if evt_type != MOUSE_TYPE_UP && crate::platform::local_mouse::is_busy() {
+        return;
+    }
     let mut en = ENIGO.lock().unwrap();
     #[cfg(target_os = "macos")]
     en.set_ignore_flags(enigo_ignore_flags());
