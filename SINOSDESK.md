@@ -75,3 +75,32 @@ O `.exe` não é assinado digitalmente, então o Windows SmartScreen/antivírus 
 ## Recursos desligados
 
 Em `load_custom_client` (`src/common.rs`): impressora remota e conta/login.
+
+## Comportamentos próprios do sinosDesk
+
+- Impressora remota e conta/login desligados.
+- Bloquear a entrada do usuário é sempre permitido (sem opção nas configurações).
+- Windows controlado: o mouse local tem prioridade; o remoto espera 2 s (`src/platform/local_mouse.rs`).
+- Sessão remota abre em escala adaptada; a tela inicial cresce junto com a janela.
+- Tela **Sobre**: aviso "baseado no RustDesk (AGPL-3.0)" e link do código-fonte.
+
+## Pendências (anotado em 14/12/2026)
+
+### Testar de novo os builds
+
+Conferir em [Actions](https://github.com/brunotrevizani1/sinosDesk/actions) se o último envio para `build` ficou verde.
+
+- [ ] Windows: instalar o `-install.exe` novo; a barra de baixo deve mostrar **Pronto** (se não, **Iniciar serviço**).
+- [ ] Conexão nos dois sentidos, Windows ↔ Windows (já funcionou antes das últimas mudanças).
+- [ ] Mouse: com o usuário mexendo o mouse dele, o remoto trava e volta 2 s depois.
+- [ ] **Bloquear entrada do usuário** e desbloquear (cliente Windows com o app instalado).
+- [ ] Tela remota encaixada na janela e tela inicial maximizada.
+- [ ] Mac → Windows e Windows → Mac. O app do Mac ainda não foi testado.
+- [ ] Mac Apple Silicon (ARM): **nunca compilou**. O GitHub não entregou máquina (`not acquired by Runner`) em `macos-26` nem em `macos-15`.
+  Tentar **Re-run failed jobs**; se persistir, compilar o ARM numa máquina Intel. Enquanto isso, o `.dmg` Intel roda via Rosetta.
+
+### Antes de distribuir aos clientes
+
+- [ ] Servidor próprio (Oracle sem capacidade gratuita até aqui). O app usa o servidor público do RustDesk.
+- [ ] Indicar o link do código-fonte na página de download (AGPL).
+- [ ] Decidir sobre assinatura digital e atualização automática.

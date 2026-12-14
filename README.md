@@ -1,3 +1,5 @@
+> **sinosDesk:** fork da Sinos Service. O que mudou, como compilar e o que falta testar está em [SINOSDESK.md](SINOSDESK.md).
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
