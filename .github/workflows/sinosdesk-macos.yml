@@ -110,6 +110,18 @@ jobs:
 
       # Both jobs run on Intel: GitHub's arm64 macOS runners kept never coming online,
       # so the Apple Silicon app is cross-built (arm64-osx deps, aarch64 Rust, arm64 Xcode).
+      - name: Build ffmpeg for the target, not the host (arm64 cross build)
+        if: ${{ matrix.job.arch == 'aarch64' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open('vcpkg.json'))
+          for dep in d['dependencies']:
+              if isinstance(dep, dict) and dep['name'] == 'ffmpeg' and dep.get('host'):
+                  dep['host'] = False
+          json.dump(d, open('vcpkg.json', 'w'), indent=2)
+          PY
+
       - name: Install vcpkg dependencies
         run: $VCPKG_ROOT/vcpkg install --triplet ${{ matrix.job.vcpkg-triplet }} --host-triplet x64-osx --x-install-root="$VCPKG_ROOT/installed"
 
