@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/install_directory_confirmation.dart';
+import 'package:flutter_hbb/desktop/widgets/sinos_car_progress.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -228,7 +229,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   Expanded(
                     // NOT use Offstage to wrap LinearProgressIndicator
                     child: Obx(() => showProgress.value
-                        ? LinearProgressIndicator().marginOnly(right: 10)
+                        ? SinosCarProgress().marginOnly(right: 10)
                         : Offstage()),
                   ),
                   Obx(
@@ -250,7 +251,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                     ),
                   ),
                   Offstage(
-                    offstage: bind.installShowRunWithoutInstall(),
+                    offstage: true,
                     child: Obx(
                       () => OutlinedButton.icon(
                         icon: Icon(Icons.screen_share_outlined, size: 16),

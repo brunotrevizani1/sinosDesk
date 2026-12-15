@@ -56,7 +56,7 @@ Troque estes arquivos (mantendo nome e tamanho):
 ## 4. Gerar o .exe
 
 GitHub → aba **Actions** → **sinosDesk Windows build** → **Run workflow**.
-Leva ~40–60 min. No final, em *Artifacts*, baixe `sinosDesk-windows-x86_64`.
+Leva ~40–60 min. No final, em *Artifacts*, baixe `sinosDesk-windows-x86_64` (só o `-install.exe`).
 
 O `.exe` não é assinado digitalmente, então o Windows SmartScreen/antivírus pode avisar na primeira vez.
 
@@ -96,8 +96,9 @@ Conferir em [Actions](https://github.com/brunotrevizani1/sinosDesk/actions) se o
 - [ ] **Bloquear entrada do usuário** e desbloquear (cliente Windows com o app instalado).
 - [ ] Tela remota encaixada na janela e tela inicial maximizada.
 - [ ] Mac → Windows e Windows → Mac. O app do Mac ainda não foi testado.
-- [ ] Mac Apple Silicon (ARM): **nunca compilou**. O GitHub não entregou máquina (`not acquired by Runner`) em `macos-26` nem em `macos-15`.
-  Tentar **Re-run failed jobs**; se persistir, compilar o ARM numa máquina Intel. Enquanto isso, o `.dmg` Intel roda via Rosetta.
+- [ ] Mac Apple Silicon (ARM): compila desde 15/12/2026 (run #7 do branch `build`), mas **ainda não foi testado num Mac M1/M2/M3**.
+  O GitHub não entrega máquina ARM (`not acquired by Runner`), então o ARM é compilado de forma cruzada na máquina Intel (`macos-26-intel`, alvo `aarch64-apple-darwin`, dependências `arm64-osx`).
+  Se uma tentativa falhar por "runner lost communication", use **Re-run failed jobs**; o artefato de cada job fica na tentativa em que ele passou (menu "Latest #N" no run).
 
 ### Antes de distribuir aos clientes
 

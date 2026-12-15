@@ -42,12 +42,6 @@ class _SinosHomeState extends State<SinosHome> with WindowListener {
     super.initState();
     Get.put<IDTextEditingController>(_idController);
     windowManager.addListener(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final lastRemoteId = await bind.mainGetLastRemoteId();
-      if (mounted && _idController.text.isEmpty) {
-        _idController.id = lastRemoteId;
-      }
-    });
   }
 
   @override

@@ -2697,12 +2697,6 @@ class _AboutState extends State<_About> {
                             'sinosDesk é baseado no RustDesk, software livre sob a licença AGPL-3.0, com modificações.',
                             style: TextStyle(color: Colors.white),
                           ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
                         ],
                       ),
                     ),

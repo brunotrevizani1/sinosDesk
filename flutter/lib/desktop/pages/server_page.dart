@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/desktop/widgets/sinos_cm_request.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
 import 'package:flutter_hbb/models/chat_model.dart';
 import 'package:flutter_hbb/models/cm_file_model.dart';
@@ -181,6 +182,13 @@ class ConnectionManagerState extends State<ConnectionManager>
         serverModel.cmHiddenTimer = null;
         debugPrint("CM hidden timer has been canceled");
       }
+    }
+
+    final sinosPending = serverModel.approveMode == 'password'
+        ? null
+        : sinosPendingRequest(serverModel.clients);
+    if (sinosPending != null) {
+      return SinosCmRequest(key: ValueKey(sinosPending.id), client: sinosPending);
     }
 
     return serverModel.clients.isEmpty
