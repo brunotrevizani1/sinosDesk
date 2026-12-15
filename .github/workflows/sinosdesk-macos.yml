@@ -29,8 +29,8 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - { name: apple-silicon, arch: aarch64, target: aarch64-apple-darwin, os: macos-15, extra-build-args: "--screencapturekit" }
-          - { name: intel, arch: x86_64, target: x86_64-apple-darwin, os: macos-26-intel, extra-build-args: "" }
+          - { name: apple-silicon, arch: aarch64, target: aarch64-apple-darwin, os: macos-26-intel, vcpkg-triplet: arm64-osx, extra-build-args: "--screencapturekit" }
+          - { name: intel, arch: x86_64, target: x86_64-apple-darwin, os: macos-26-intel, vcpkg-triplet: x64-osx, extra-build-args: "" }
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
@@ -108,8 +108,22 @@ jobs:
         with:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
 
+      # Both jobs run on Intel: GitHub's arm64 macOS runners kept never coming online,
+      # so the Apple Silicon app is cross-built (arm64-osx deps, aarch64 Rust, arm64 Xcode).
+      - name: Build ffmpeg for the target, not the host (arm64 cross build)
+        if: ${{ matrix.job.arch == 'aarch64' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open('vcpkg.json'))
+          for dep in d['dependencies']:
+              if isinstance(dep, dict) and dep['name'] == 'ffmpeg' and dep.get('host'):
+                  dep['host'] = False
+          json.dump(d, open('vcpkg.json', 'w'), indent=2)
+          PY
+
       - name: Install vcpkg dependencies
-        run: $VCPKG_ROOT/vcpkg install --x-install-root="$VCPKG_ROOT/installed"
+        run: $VCPKG_ROOT/vcpkg install --triplet ${{ matrix.job.vcpkg-triplet }} --host-triplet x64-osx --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Use the sinosDesk name and icon
         shell: bash
@@ -132,12 +146,19 @@ jobs:
             sed -i -e "s/osx_minimum_system_version = \"[0-9]*.[0-9]*\"/osx_minimum_system_version = \"12.3\"/" Cargo.toml
             sed -i -e "s/MACOSX_DEPLOYMENT_TARGET = [0-9]*.[0-9]*;/MACOSX_DEPLOYMENT_TARGET = 12.3;/" flutter/macos/Runner.xcodeproj/project.pbxproj
             export MACOSX_DEPLOYMENT_TARGET=12.3
+            features=$(./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.job.extra-build-args }} --print-features)
+            cargo build --locked --features "$features" --release --target ${{ matrix.job.target }}
+            mkdir -p target/release
+            cp target/${{ matrix.job.target }}/release/liblibrustdesk.dylib target/${{ matrix.job.target }}/release/service target/release/
+            MAC_TARGET_ARCH=arm64 ./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.job.extra-build-args }} --skip-cargo
+          else
+            ./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.job.extra-build-args }}
           fi
-          ./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.job.extra-build-args }}
 
       - name: Create dmg
         run: |
           app=flutter/build/macos/Build/Products/Release/sinosDesk.app
+          lipo -info "$app/Contents/MacOS/sinosDesk" "$app/Contents/MacOS/service" "$app/Contents/Frameworks/liblibrustdesk.dylib" || true
           # Ad-hoc signature, without the hardened runtime (it would reject the unsigned frameworks).
           codesign --force --deep --sign - --entitlements flutter/macos/Runner/Release.entitlements "$app"
           create-dmg --icon "sinosDesk.app" 200 190 --hide-extension "sinosDesk.app" --window-size 800 400 --app-drop-link 600 185 sinosDesk-${{ env.VERSION }}-${{ matrix.job.name }}.dmg "$app"
