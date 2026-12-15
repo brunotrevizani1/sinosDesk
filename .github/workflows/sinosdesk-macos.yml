@@ -5,7 +5,7 @@ name: sinosDesk macOS build
 on:
   workflow_dispatch:
   push:
-    branches: [build, mac-arm-cross]
+    branches: [build]
 
 env:
   MAC_RUST_VERSION: "1.81"
