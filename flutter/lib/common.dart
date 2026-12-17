@@ -3780,15 +3780,14 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
 }
 
 Widget loadPowered(BuildContext context) {
-  if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == 'Y') {
+  // sinosDesk: no "powered by" link to the RustDesk site.
+  if (true) {
     return SizedBox.shrink();
   }
   return MouseRegion(
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
-      onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
-      },
+      onTap: () {},
       child: Opacity(
           opacity: 0.5,
           child: Text(
