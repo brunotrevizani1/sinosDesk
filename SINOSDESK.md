@@ -10,9 +10,29 @@ Este fork só muda nome, logo e servidor padrão; o código-fonte continua abert
   Os textos da interface que dizem "RustDesk" são trocados automaticamente pelo nome do app.
 - Metadados do `.exe` do Windows (`Cargo.toml`, `flutter/windows/runner/Runner.rc`, `main.cpp`).
 - Workflow `.github/workflows/sinosdesk-windows.yml` que gera o `.exe` do Windows.
-- Arquivos do servidor em `server-oracle/`.
+- Arquivos do servidor em `server-oracle/` (script usado como referência; hoje o servidor roda na VPS, veja abaixo).
 
-## 1. Servidor na Oracle Cloud (gratuito)
+## Servidor em uso: VPS da empresa
+
+- O app aponta para a VPS **31.97.164.192** (`RENDEZVOUS_SERVERS` e `RS_PUB_KEY` em `libs/hbb_common/src/config.rs`, commit `ab30770` do fork `sinosDesk-hbb_common`). Não usa mais os servidores públicos do RustDesk.
+- Na VPS roda `~/rustdesk/compose.yml` com os containers `hbbs` (`hbbs -r 31.97.164.192:21117`) e `hbbr`, em `network_mode: host`, dados em `./data`.
+- Firewall (ufw): TCP 21115-21119 e UDP 21116 liberados. Se houver firewall no painel da Hostinger, as mesmas portas precisam estar abertas lá.
+- A chave pública está em `~/rustdesk/data/id_ed25519.pub`. Nunca compartilhe a `id_ed25519` (sem `.pub`) nem a senha da VPS.
+- A VPS também roda n8n e evolution-api: não reiniciar sem combinar (o aviso "System restart required" fica de lado por isso).
+- Para ver as conexões: `docker logs hbbs --tail 20`.
+- Máquinas que já usaram o app podem ter um servidor salvo em Configurações → Rede, que sobrepõe o padrão.
+
+## Atualização automática (código pronto, ainda não enviado nem testado)
+
+Detalhes e passo a passo em **[ATUALIZACAO.md](ATUALIZACAO.md)**. Resumo:
+
+- O app pergunta a versão nova a `https://sinosdesk.com.br/version/latest` (a cada 10 min enquanto aberto) e mostra um modal "Atualização disponível" com o botão **Atualizar agora**, trazendo a janela para frente.
+- Os instaladores ficam nas Releases do GitHub deste repositório. O app só instala se o arquivo bater com o hash e com a **assinatura da nossa chave** (chave pública embutida em `src/update_metadata.rs`). Não é assinatura do Windows/Apple, é uma assinatura própria das atualizações.
+- Windows e Mac usam a mesma Release (`sinosdesk-release.yml`, disparado à mão depois dos builds da tag). **Decisão antiga revista:** o Mac pode atualizar sozinho sem conta da Apple (o updater só compara o identificador do app), mas **nunca foi testado num Mac real**.
+- Sem assinatura digital do `.exe` (decisão: não pagar certificado); o SmartScreen avisa na primeira vez.
+- **Chave privada:** `C:\Users\sinos\sinosdesk-keys\update-private.pem` (fora do repositório). Já foi colocada como segredo `SINOSDESK_UPDATE_SIGNING_KEY` no GitHub. **Guardar uma cópia em local seguro.** Sem ela, nenhum app instalado aceita atualização nova; com ela, qualquer um publica atualização para todos os clientes.
+
+## 1. Servidor na Oracle Cloud (gratuito, não usado)
 
 1. Crie conta em https://cloud.oracle.com (pede cartão só para verificação; Always Free não cobra).
 2. **Compute → Instances → Create instance**
@@ -102,6 +122,46 @@ Conferir em [Actions](https://github.com/brunotrevizani1/sinosDesk/actions) se o
 
 ### Antes de distribuir aos clientes
 
-- [ ] Servidor próprio (Oracle sem capacidade gratuita até aqui). O app usa o servidor público do RustDesk.
-- [ ] Indicar o link do código-fonte na página de download (AGPL).
-- [ ] Decidir sobre assinatura digital e atualização automática.
+- [x] Servidor próprio: feito na VPS (31.97.164.192). Falta testar a conexão com o build novo (dois PCs; `docker logs hbbs`).
+- [x] Link do código-fonte: está na aba **Sobre** do app (AGPL).
+- [x] Assinatura digital: decidido não assinar. Mac sem atualização automática: decidido.
+- [ ] Atualização automática no Windows: fazer quando o domínio for liberado (veja "Atualização sem reinstalar").
+
+## Estado em 17/12/2026 (feito na máquina local, NADA enviado ao GitHub ainda)
+
+Pasta local: `C:\Users\sinos\sinosDesk`, branch `update-sinosdesk` (e o submódulo `libs/hbb_common`, mesmo nome de branch).
+Para enviar: primeiro `libs/hbb_common` (`git push origin update-sinosdesk`), depois o repositório principal.
+Nada compilou ainda: o primeiro build de teste do Windows é onde um erro de sintaxe pode aparecer.
+
+### Commits locais (ainda não enviados)
+
+1. `sinosDesk: signed auto-update with mandatory modal` — updater apontado para este repositório, chave própria, modal (`flutter/lib/desktop/widgets/sinos_update_modal.dart`), URL de versão em `hbb_common` (`https://sinosdesk.com.br/version/latest`), `server-vps/` (Nginx + `publicar-versao.sh`).
+2. `sinosDesk: remove links to rustdesk.com from the desktop UI` — saíram o "powered by", preços, ajuda do Linux, privacidade/site na tela Sobre e o link do contrato na instalação. Ficou só o link **Código-fonte** (exigência da AGPL). O celular (`flutter/lib/mobile`) e mensagens internas em Rust ainda têm links; não foram mexidos.
+3. `sinosDesk: unified signed release ...` — workflow `sinosdesk-release.yml`; builds também em tag `v*`; `ci`, `flutter-ci`, `flutter-tag`, `fdroid` e `flutter-nightly` ficaram só com disparo manual (antes disparavam em push, tag e todas as noites).
+
+### Falta fazer, em ordem
+
+- [ ] **DNS:** o chefe (dono do domínio no Registro.br) precisa criar um registro `A` de `sinosdesk.com.br` para `31.97.164.192`. Alternativa sem domínio: trocar o app para ler um `version.json` do próprio GitHub (GET em vez de POST).
+- [ ] **VPS:** instalar Nginx + certbot, colocar o bloco de `server-vps/nginx-sinosdesk.conf`, levar `publicar-versao.sh` (passo a passo na conversa; resumo em `ATUALIZACAO.md`). Ela também roda n8n e evolution-api: não reiniciar sem combinar.
+- [ ] Enviar os branches ao GitHub e rodar um build de teste do Windows (`git push origin master:build` ou o branch novo).
+- [ ] Testar o modal: precisa do DNS + VPS prontos e de duas versões (instalar a nova à mão uma vez, depois lançar outra e ver o aviso).
+- [ ] Testar a Release assinada (tag `v1.5.6` + workflow **sinosDesk release**).
+- [ ] Teste num Mac real (Apple Silicon e Intel), incluindo a atualização automática.
+- [ ] Política de privacidade própria (o app não tem mais a do RustDesk): criar página e colocar o link na tela Sobre.
+- [ ] Versões já instaladas (1.5.5, Windows e Mac) apontam para o RustDesk: a primeira instalação desta versão é manual.
+
+### Segurança do repositório (feito pelo navegador)
+
+- Segredo `SINOSDESK_UPDATE_SIGNING_KEY` criado em Settings → Secrets → Actions.
+- Ruleset de branch criado para a `master` (conferir se está **Active**). Ruleset de tags `v*` (Restrict updates + deletions, sem restringir criação) em andamento: conferir em Settings → Rulesets.
+- Settings → Actions → General: "Require approval for all external contributors" e permissões do workflow só de leitura (conferir se foram salvos).
+- Ativar a verificação em duas etapas na conta do GitHub, se ainda não estiver.
+- Só o dono deve ser colaborador: quem tem escrita consegue ler o segredo por um workflow.
+
+### Decisões e conversas desta sessão
+
+- **Chamada de voz:** já existe no app (menu de chat na barra da sessão) e foi testada: funcionou. Exige "Ativar áudio" em Configurações → Segurança no PC controlado e microfone no Windows.
+- **Gravação de tela:** grava só vídeo (`libs/scrap/src/common/record.rs`), **sem áudio**. Dar áudio a ela é trabalho médio-difícil; decidido não fazer. Pasta padrão: `Vídeos\sinosDesk` do técnico; no cliente instalado como serviço, `C:\ProgramData\sinosDesk\recording`. Para gravar treinamento: o treinador grava pelo Mac (`Cmd+Shift+5` com microfone, ou OBS se precisar também da voz do cliente).
+- **Abrir conexões em abas:** deixar como está (opção "Open connection in new tab" em Configurações → Geral).
+- **Licença:** pode tirar links e marca do RustDesk, mas é obrigatório manter os avisos de copyright/licença, o código-fonte aberto e a indicação "baseado no RustDesk (AGPL-3.0)". Isto não é consultoria jurídica.
+- **Servidor em uso:** VPS da empresa (31.97.164.192), não mais o público do RustDesk (já estava; o texto antigo deste arquivo dizia o contrário).
