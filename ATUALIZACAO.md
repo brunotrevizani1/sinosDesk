@@ -25,15 +25,30 @@ traz a janela para frente. O botão **Atualizar agora** baixa, confere a assinat
 
 ## Lançar uma versão nova
 
-1. Aumente a versão em `Cargo.toml` (`version`) e em `.github/workflows/sinosdesk-windows.yml` (`VERSION`), igual nos dois.
+1. Aumente a versão em `Cargo.toml` (`version`) e em `VERSION` nos dois workflows de build
+   (`sinosdesk-windows.yml` e `sinosdesk-macos.yml`), igual nos três lugares.
 2. Commit e push. Crie e envie a tag: `git tag v1.5.6 && git push origin v1.5.6`.
-3. O workflow compila (~40–60 min), assina e cria a Release com o instalador.
-4. Quando a Release aparecer, na VPS: `bash publicar-versao.sh v1.5.6`. A partir daí os clientes são avisados.
+   Isso roda os builds do Windows e do Mac (~40–60 min cada).
+3. Quando os dois ficarem verdes: GitHub → Actions → **sinosDesk release** → Run workflow, com `tag = v1.5.6`.
+   Ele baixa os instaladores dessa tag, assina o metadados e cria a Release (não compila nada).
+4. Teste a Release (baixe e instale à mão numa máquina). Só depois, na VPS:
+   `bash publicar-versao.sh v1.5.6`. A partir daí os clientes abertos recebem o aviso.
 
-> Os clientes só recebem o aviso quando o item 4 é feito. Dá para testar a Release antes disso.
+> Os clientes só são avisados no passo 4. Os passos 1 a 3 não afetam ninguém.
+
+## Mac
+
+O app do Mac usa a mesma Release (`.dmg` para Apple Silicon e Intel). Não precisa de conta da Apple:
+o updater só confere o hash, a sua assinatura e se o identificador do app é o mesmo do instalado.
+O app precisa estar em `/Applications/sinosDesk.app`. **Ainda não foi testado num Mac real.**
+
+## Workflows herdados do RustDesk
+
+`ci`, `flutter-ci`, `flutter-tag`, `fdroid` e `flutter-nightly` estavam ligados a push, tag e agenda.
+Foram deixados só com disparo manual, para uma tag nova ou um merge não iniciar builds do RustDesk.
 
 ## Limitações atuais
 
-- Só Windows. Para o Mac falta o workflow gerar o `.dmg` assinado no mesmo formato.
-- Versões antigas (instaladas antes desta mudança) continuam apontando para o servidor do RustDesk;
-  a primeira instalação desta versão precisa ser manual.
+- Versões já instaladas antes desta mudança continuam apontando para o servidor do RustDesk;
+  a primeira instalação desta versão precisa ser manual (Windows e Mac).
+- Mac: Apple Silicon (ARM) e a troca automática do app ainda precisam de teste num Mac real.
