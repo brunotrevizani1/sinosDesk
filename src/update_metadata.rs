@@ -28,11 +28,11 @@ const SIGNATURE_SCHEMA_VERSION: u32 = 1;
 const SIGNATURE_ALGORITHM: &str = "ed25519";
 
 const TRUSTED_UPDATE_KEYS: &[TrustedUpdateKey] = &[TrustedUpdateKey {
-    key_id: "2026-ed25519-main",
+    key_id: "sinosdesk-ed25519-2026",
     algorithm: SIGNATURE_ALGORITHM,
     public_key: [
-        52, 214, 32, 65, 191, 134, 137, 75, 157, 74, 67, 221, 150, 161, 118, 215, 218, 35, 236,
-        156, 127, 120, 133, 156, 197, 141, 37, 22, 47, 106, 181, 177,
+        3, 73, 66, 161, 183, 213, 101, 194, 22, 214, 111, 221, 183, 97, 234, 186, 8, 221, 193, 48, 24, 158, 82,
+        96, 110, 176, 149, 26, 128, 242, 150, 244,
     ],
 }];
 
