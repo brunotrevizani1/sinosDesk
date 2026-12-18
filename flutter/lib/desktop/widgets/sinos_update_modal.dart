@@ -105,7 +105,6 @@ class _SinosUpdateDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final surface = dark ? const Color(0xFF172131) : Colors.white;
-    final text = dark ? const Color(0xFFE8EFFA) : const Color(0xFF0B1F3C);
     final muted = dark ? const Color(0xFF93A4C0) : const Color(0xFF5B6B86);
     final warnBg = dark ? const Color(0xFF3A2A10) : const Color(0xFFFFF4E5);
     final warnText = dark ? const Color(0xFFFFD9A0) : const Color(0xFF5A3500);
@@ -177,13 +176,10 @@ class _SinosUpdateDialog extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(14),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: warnBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: const Border(
-                              left: BorderSide(
-                                  color: Color(0xFFFF9800), width: 5)),
                           boxShadow: const [
                             BoxShadow(
                                 color: Color(0x2EFF9800),
@@ -191,7 +187,15 @@ class _SinosUpdateDialog extends StatelessWidget {
                                 offset: Offset(0, 6))
                           ],
                         ),
-                        child: Row(
+                        child: IntrinsicHeight(
+                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(width: 5, color: const Color(0xFFFF9800)),
+                            Expanded(
+                             child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(Icons.warning_amber_rounded,
@@ -219,6 +223,11 @@ class _SinosUpdateDialog extends StatelessWidget {
                               ),
                             ),
                           ],
+                              ),
+                             ),
+                            ),
+                          ],
+                         ),
                         ),
                       ),
                       const SizedBox(height: 14),
