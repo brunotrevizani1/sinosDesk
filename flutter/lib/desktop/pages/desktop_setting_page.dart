@@ -2655,6 +2655,14 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
+                    launchUrlString('https://sinosdesk.com.br');
+                  },
+                  child: Text(
+                    'Site: sinosdesk.com.br',
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () {
                     launchUrlString(
                         'https://github.com/brunotrevizani1/sinosDesk');
                   },
