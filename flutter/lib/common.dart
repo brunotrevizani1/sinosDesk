@@ -1068,6 +1068,7 @@ class CustomAlertDialog extends StatelessWidget {
       this.actions,
       this.contentPadding,
       this.contentBoxConstraints = const BoxConstraints(maxWidth: 500),
+      this.bare = false,
       this.onSubmit,
       this.onCancel})
       : super(key: key);
@@ -1078,6 +1079,8 @@ class CustomAlertDialog extends StatelessWidget {
   final List<Widget>? actions;
   final double? contentPadding;
   final BoxConstraints contentBoxConstraints;
+  // sinosDesk: no paddings and rounded clipped shape, so the content can draw its own header.
+  final bool bare;
   final Function()? onSubmit;
   final Function()? onCancel;
 
@@ -1123,10 +1126,15 @@ class CustomAlertDialog extends StatelessWidget {
             child: content,
           ),
           actions: actions,
-          titlePadding: titlePadding ?? MyTheme.dialogTitlePadding(),
-          contentPadding:
-              MyTheme.dialogContentPadding(actions: actions is List),
-          actionsPadding: MyTheme.dialogActionsPadding(),
+          titlePadding: bare ? EdgeInsets.zero : (titlePadding ?? MyTheme.dialogTitlePadding()),
+          contentPadding: bare
+              ? EdgeInsets.zero
+              : MyTheme.dialogContentPadding(actions: actions is List),
+          actionsPadding: bare ? EdgeInsets.zero : MyTheme.dialogActionsPadding(),
+          clipBehavior: bare ? Clip.antiAlias : Clip.none,
+          shape: bare
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))
+              : null,
           buttonPadding: MyTheme.dialogButtonPadding),
     );
   }

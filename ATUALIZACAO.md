@@ -79,3 +79,7 @@ Foram deixados só com disparo manual, para uma tag nova ou um merge não inicia
 - Versões já instaladas antes desta mudança continuam apontando para o servidor do RustDesk;
   a primeira instalação desta versão precisa ser manual (Windows e Mac).
 - Mac: Apple Silicon (ARM) e a troca automática do app ainda precisam de teste num Mac real.
+
+## Dica: erro de compilação não "refaz" a tag
+
+Tags `v*` não podem ser movidas nem apagadas (ruleset). Se o build de uma tag falhar por erro de código, corrija, **suba a versão de novo** e crie uma tag nova. Para só testar se compila, dá para disparar o build sem tag: `git push origin <branch>:build` (o workflow também roda no branch `build`).

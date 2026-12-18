@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -68,19 +67,15 @@ Future<void> sinosShowUpdateModal(String updateUrl) async {
         }
 
         // No cancel: the modal can only be closed by updating.
-        return CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.enter): update,
-            const SingleActivator(LogicalKeyboardKey.numpadEnter): update,
-          },
-          child: Focus(
-            autofocus: true,
-            child: _SinosUpdateDialog(
-              appName: bind.mainGetAppNameSync(),
-              newVersion: newVersion,
-              onUpdate: update,
-            ),
+        return CustomAlertDialog(
+          bare: true,
+          contentBoxConstraints: const BoxConstraints(maxWidth: 470),
+          content: _SinosUpdateDialog(
+            appName: bind.mainGetAppNameSync(),
+            newVersion: newVersion,
+            onUpdate: update,
           ),
+          onSubmit: update,
         );
       },
       tag: _kSinosUpdateTag,
@@ -115,18 +110,8 @@ class _SinosUpdateDialog extends StatelessWidget {
     final warnBg = dark ? const Color(0xFF3A2A10) : const Color(0xFFFFF4E5);
     final warnText = dark ? const Color(0xFFFFD9A0) : const Color(0xFF5A3500);
 
-    // Not `Dialog`: common.dart defines its own `Dialog` class (ambiguous import).
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Material(
+    return ColoredBox(
       color: surface,
-      elevation: 24,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 470),
-        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,10 +263,6 @@ class _SinosUpdateDialog extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-        ),
-      ),
     );
   }
 }
