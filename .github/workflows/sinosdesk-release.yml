@@ -1,0 +1,102 @@
+# Publishes a sinosDesk release that the in-app updater can use.
+#
+# How to use (see ATUALIZACAO.md):
+#   1. Raise the version in Cargo.toml and in the VERSION env of the two build workflows.
+#   2. Push the tag: git tag v1.5.6 && git push origin v1.5.6
+#      -> "sinosDesk Windows build" and "sinosDesk macOS build" run for that tag.
+#   3. When both finish green, run this workflow: Actions -> "sinosDesk release" -> Run workflow,
+#      tag = v1.5.6. It downloads the installers of that tag, signs the update metadata and
+#      creates the GitHub Release. Nothing is built here.
+#   4. Only then make the server announce the version (server-vps/publicar-versao.sh).
+name: sinosDesk release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag already built by the two build workflows, e.g. v1.5.6"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      UPDATE_SIGNING_KEY: ${{ secrets.SINOSDESK_UPDATE_SIGNING_KEY }}
+    steps:
+      - name: Check inputs
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must look like v1.5.6"; exit 1
+          fi
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "Secret SINOSDESK_UPDATE_SIGNING_KEY is not set."; exit 1
+          fi
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."; exit 1
+          fi
+
+      - name: Download the installers built for this tag
+        run: |
+          set -euo pipefail
+          mkdir -p dl && cd dl
+          get() { # workflow name, artifact name, directory
+            local id
+            id=$(gh run list --repo "$REPO" --workflow "$1" --branch "$TAG" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+            if [ -z "$id" ] || [ "$id" = "null" ]; then
+              echo "No successful run of '$1' for $TAG. Wait for it to finish (or run it again)."; exit 1
+            fi
+            gh run download "$id" --repo "$REPO" --name "$2" --dir "$3"
+          }
+          get "sinosDesk Windows build" sinosDesk-windows-update-exe win-update
+          get "sinosDesk Windows build" sinosDesk-windows-x86_64 win-install
+          get "sinosDesk macOS build" sinosDesk-macos-apple-silicon mac-arm
+          get "sinosDesk macOS build" sinosDesk-macos-intel mac-intel
+          ls -R .
+
+      - name: Sign the update metadata and create the release
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          cd dl
+          WIN="sinosDesk-${VERSION}-x86_64.exe"
+          WINI="sinosDesk-${VERSION}-x86_64-install.exe"
+          MARM="sinosDesk-${VERSION}-apple-silicon.dmg"
+          MINT="sinosDesk-${VERSION}-intel.dmg"
+          cp "win-update/$WIN" "win-install/$WINI" "mac-arm/$MARM" "mac-intel/$MINT" .
+          BASE="https://github.com/brunotrevizani1/sinosDesk/releases/download/${TAG}"
+          art() { # platform arch format file
+            printf '{"platform":"%s","arch":"%s","format":"%s","url":"%s/%s","file_name":"%s","size":%s,"sha256":"%s"}' \
+              "$1" "$2" "$3" "$BASE" "$4" "$4" "$(stat -c %s "$4")" "$(sha256sum "$4" | cut -d' ' -f1)"
+          }
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          {
+            printf '{"schema_version":1,"app":"rustdesk","package_id":"rustdesk","version":"%s","release_id":"%s","published_at":"%s","signature_key_id":"sinosdesk-ed25519-2026","artifacts":[' "$VERSION" "$TAG" "$NOW"
+            art windows x86_64 exe "$WIN"; printf ','
+            art macos aarch64 dmg "$MARM"; printf ','
+            art macos x86_64 dmg "$MINT"
+            printf ']}'
+          } > sinosdesk-update.json
+          python3 -c "import json;json.load(open('sinosdesk-update.json'))"
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > key.pem
+          printf 'RustDesk update metadata v1\n' > signed.bin
+          cat sinosdesk-update.json >> signed.bin
+          openssl pkeyutl -sign -inkey key.pem -rawin -in signed.bin -out sig.bin
+          openssl pkey -in key.pem -pubout -out pub.pem
+          # the app only trusts this public key; stop if the secret is a different key
+          EXPECTED="0349 42a1 b7d5 65c2 16d6 6fdd b761 eaba 08dd c130 189e 5260 6eb0 951a 80f2 96f4"
+          GOT=$(openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | od -An -tx1 -v | tr -d ' \n')
+          [ "$GOT" = "$(echo $EXPECTED | tr -d ' ')" ] || { echo "Signing key does not match the key built into the app."; exit 1; }
+          openssl pkeyutl -verify -pubin -inkey pub.pem -rawin -in signed.bin -sigfile sig.bin
+          printf '{"schema_version":1,"algorithm":"ed25519","key_id":"sinosdesk-ed25519-2026","signature":"%s"}' "$(base64 -w0 < sig.bin)" > sinosdesk-update.json.sig
+          rm -f key.pem pub.pem signed.bin sig.bin
+          gh release create "$TAG" "$WIN" "$WINI" "$MARM" "$MINT" sinosdesk-update.json sinosdesk-update.json.sig \
+            --repo "$REPO" --title "sinosDesk $TAG" --notes "sinosDesk $TAG"
