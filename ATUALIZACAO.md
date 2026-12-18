@@ -25,7 +25,7 @@ traz a janela para frente. O botão **Atualizar agora** baixa, confere a assinat
 
 ## Lançar uma versão nova
 
-1. Aumente a versão em `Cargo.toml` (`version`) e em `VERSION` nos dois workflows de build
+1. Aumente a versão (5 lugares, veja "Quando você mudar algo" abaixo): `Cargo.toml`, `flutter/pubspec.yaml` e `VERSION` nos dois workflows de build
    (`sinosdesk-windows.yml` e `sinosdesk-macos.yml`), igual nos três lugares.
 2. Commit e push. Crie e envie a tag: `git tag v1.5.6 && git push origin v1.5.6`.
    Isso roda os builds do Windows e do Mac (~40–60 min cada).
@@ -35,6 +35,33 @@ traz a janela para frente. O botão **Atualizar agora** baixa, confere a assinat
    `bash publicar-versao.sh v1.5.6`. A partir daí os clientes abertos recebem o aviso.
 
 > Os clientes só são avisados no passo 4. Os passos 1 a 3 não afetam ninguém.
+
+## Quando você mudar algo (receita para a próxima versão)
+
+Qualquer mudança no app (visual, textos, servidor, correção) só chega aos clientes por uma **versão nova**. Sempre nesta ordem:
+
+1. **Mude o código** e, se for visual, aprove antes uma prévia em HTML.
+2. **Suba o número da versão nos 5 lugares, todos iguais** (exemplo 1.5.7):
+   - `Cargo.toml` → `version = "1.5.7"` **e** `Cargo.lock` (pacote `rustdesk`, `version = "1.5.7"`; o build do Mac usa `--locked`)
+   - `flutter/pubspec.yaml` → `version: 1.5.7+75` (o número depois do `+` sobe 1 a cada versão)
+   - `.github/workflows/sinosdesk-windows.yml` → `VERSION: "1.5.7"`
+   - `.github/workflows/sinosdesk-macos.yml` → `VERSION: "1.5.7"`
+3. **Commit e push.** Se mexeu em `libs/hbb_common`, envie ele primeiro (`cd libs/hbb_common && git push origin update-sinosdesk`), depois o repositório principal e, no principal, o ponteiro do submódulo.
+4. **Tag** (inicia os builds de Windows e Mac, ~40–60 min): `git tag v1.5.7 && git push origin v1.5.7`.
+5. **Release assinada:** GitHub → Actions → **sinosDesk release** → Run workflow, `tag = v1.5.7` (só depois dos dois builds ficarem verdes).
+6. **Teste** a Release: baixe e instale à mão em um PC.
+7. **Só então avise os clientes**, na VPS: `bash publicar-versao.sh v1.5.7`. Antes disso ninguém é afetado; depois, todo cliente com o app aberto recebe o modal em até 10 minutos.
+
+Se a mudança for só no servidor (IP, chave, domínio), também precisa de versão nova, porque esses valores ficam dentro do app (`libs/hbb_common/src/config.rs`).
+
+**Para voltar atrás** (versão com problema): na VPS, `bash publicar-versao.sh v<versão boa>` não faz clientes baixarem versão menor (o app só atualiza para versão maior). Corrija e lance uma versão ainda maior.
+
+## Servidor da atualização (VPS)
+
+- Apache com VirtualHost de `sinosdesk.com.br`, HTTPS Let's Encrypt (renova sozinho; e-mail de aviso: o do dono da conta). Arquivo servido: `/var/www/sinosdesk/latest.json`.
+- Conferir de qualquer PC: `curl -X POST https://sinosdesk.com.br/version/latest` deve mostrar `{"url":".../releases/tag/vX.Y.Z"}`.
+- Reconfigurar do zero numa VPS nova: `bash instalar-vps.sh seu-email` (Ubuntu + Apache).
+- Não reinicie Apache/Docker (a VPS roda n8n e evolution-api); use só `systemctl reload apache2`.
 
 ## Mac
 

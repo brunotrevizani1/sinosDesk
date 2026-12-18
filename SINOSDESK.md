@@ -22,7 +22,7 @@ Este fork só muda nome, logo e servidor padrão; o código-fonte continua abert
 - Para ver as conexões: `docker logs hbbs --tail 20`.
 - Máquinas que já usaram o app podem ter um servidor salvo em Configurações → Rede, que sobrepõe o padrão.
 
-## Atualização automática (código pronto, ainda não enviado nem testado)
+## Atualização automática (servidor pronto em 18/12/2026; falta testar o modal com duas versões)
 
 Detalhes e passo a passo em **[ATUALIZACAO.md](ATUALIZACAO.md)**. Resumo:
 
@@ -127,7 +127,7 @@ Conferir em [Actions](https://github.com/brunotrevizani1/sinosDesk/actions) se o
 - [x] Assinatura digital: decidido não assinar. Mac sem atualização automática: decidido.
 - [ ] Atualização automática no Windows: fazer quando o domínio for liberado (veja "Atualização sem reinstalar").
 
-## Estado em 17/12/2026 (feito na máquina local, NADA enviado ao GitHub ainda)
+## Estado em 17–18/12/2026
 
 Pasta local: `C:\Users\sinos\sinosDesk`, branch `update-sinosdesk` (e o submódulo `libs/hbb_common`, mesmo nome de branch).
 Para enviar: primeiro `libs/hbb_common` (`git push origin update-sinosdesk`), depois o repositório principal.
@@ -165,3 +165,14 @@ Nada compilou ainda: o primeiro build de teste do Windows é onde um erro de sin
 - **Abrir conexões em abas:** deixar como está (opção "Open connection in new tab" em Configurações → Geral).
 - **Licença:** pode tirar links e marca do RustDesk, mas é obrigatório manter os avisos de copyright/licença, o código-fonte aberto e a indicação "baseado no RustDesk (AGPL-3.0)". Isto não é consultoria jurídica.
 - **Servidor em uso:** VPS da empresa (31.97.164.192), não mais o público do RustDesk (já estava; o texto antigo deste arquivo dizia o contrário).
+
+### Estado em 18/12/2026 (atualização automática no ar)
+
+- **DNS:** `sinosdesk.com.br` (Registro.br) → A `31.97.164.192`. Feito pelo dono do domínio.
+- **VPS (Ubuntu 24.04):** o servidor web é o **Apache** (não Nginx). Existe um VirtualHost só do domínio (`/etc/apache2/sites-available/sinosdesk.com.br.conf` + o `-le-ssl.conf` do certbot). `/version/latest` devolve o arquivo estático `/var/www/sinosdesk/latest.json` (Apache aceita POST em arquivo estático). HTTPS Let's Encrypt, renovação automática (vence 18/03/2027). Firewall `ufw` com 80 e 443 liberadas. A VPS também roda n8n e evolution-api: **não reiniciar Apache/Docker sem combinar** (só `reload`).
+- Um Nginx foi instalado por engano e ficou **desligado** (a porta 80 é do Apache); pode remover: `apt-get remove -y nginx nginx-common python3-certbot-nginx`.
+- `latest.json` aponta para a v1.5.5 (marcador). Só passa a avisar os clientes quando rodar `publicar-versao.sh vX.Y.Z` na VPS.
+- **Modal novo** (`flutter/lib/desktop/widgets/sinos_update_modal.dart`): topo azul com ícone e versão, cartão laranja "sem atualizar, a conexão pode falhar / incompatível", botão grande **Atualizar agora**. Sem botão de fechar.
+- Versão subiu para **1.5.6** (`Cargo.toml`, `flutter/pubspec.yaml` `1.5.6+74`, `VERSION` nos dois workflows). A 1.5.6 é a primeira que traz o modal; as 1.5.5 instaladas apontam para o RustDesk e **precisam de instalação manual uma vez**.
+- Scripts da VPS em `server-vps/`: `instalar-vps.sh` (Apache + HTTPS, rodado uma vez) e `publicar-versao.sh` (avisa os clientes).
+- **Como lançar a próxima versão:** ver "Quando você mudar algo" em [ATUALIZACAO.md](ATUALIZACAO.md).

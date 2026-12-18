@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -59,42 +60,29 @@ Future<void> sinosShowUpdateModal(String updateUrl) async {
   final newVersion = bind.mainGetNewVersion();
   try {
     await gFFI.dialogManager.show<void>(
-      (setState, close, context) => CustomAlertDialog(
-        title: Row(children: [
-          const Icon(Icons.system_update_alt, color: Colors.orange),
-          const SizedBox(width: 10),
-          const Text('Atualização disponível'),
-        ]),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              newVersion.isEmpty
-                  ? 'Há uma nova versão do ${bind.mainGetAppNameSync()}.'
-                  : 'Há uma nova versão do ${bind.mainGetAppNameSync()} ($newVersion).',
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Atualize agora para continuar conectando normalmente. '
-              'Versões diferentes entre os dois computadores podem causar erro na conexão.',
-            ),
-          ],
-        ).paddingOnly(top: 8),
-        actions: [
-          dialogButton('Atualizar agora', onPressed: () {
-            _sinosUpdateBusyUntil = DateTime.now().add(_kSinosUpdateBusyFor);
-            close();
-            handleUpdate(updateUrl);
-          }),
-        ],
-        // No cancel: the modal can only be closed by updating.
-        onSubmit: () {
+      (setState, close, context) {
+        void update() {
           _sinosUpdateBusyUntil = DateTime.now().add(_kSinosUpdateBusyFor);
           close();
           handleUpdate(updateUrl);
-        },
-      ),
+        }
+
+        // No cancel: the modal can only be closed by updating.
+        return CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.enter): update,
+            const SingleActivator(LogicalKeyboardKey.numpadEnter): update,
+          },
+          child: Focus(
+            autofocus: true,
+            child: _SinosUpdateDialog(
+              appName: bind.mainGetAppNameSync(),
+              newVersion: newVersion,
+              onUpdate: update,
+            ),
+          ),
+        );
+      },
       tag: _kSinosUpdateTag,
       clickMaskDismiss: false,
       backDismiss: false,
@@ -104,5 +92,190 @@ Future<void> sinosShowUpdateModal(String updateUrl) async {
     debugPrint('sinosShowUpdateModal failed: $e');
   } finally {
     _sinosUpdateModalVisible = false;
+  }
+}
+
+class _SinosUpdateDialog extends StatelessWidget {
+  const _SinosUpdateDialog(
+      {required this.appName, required this.newVersion, required this.onUpdate});
+
+  final String appName;
+  final String newVersion;
+  final VoidCallback onUpdate;
+
+  static const _blue = Color(0xFF0A84FF);
+  static const _blueDark = Color(0xFF0262C9);
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF172131) : Colors.white;
+    final text = dark ? const Color(0xFFE8EFFA) : const Color(0xFF0B1F3C);
+    final muted = dark ? const Color(0xFF93A4C0) : const Color(0xFF5B6B86);
+    final warnBg = dark ? const Color(0xFF3A2A10) : const Color(0xFFFFF4E5);
+    final warnText = dark ? const Color(0xFFFFD9A0) : const Color(0xFF5A3500);
+
+    return Dialog(
+      backgroundColor: surface,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 470),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 40),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFF0B1F3C),
+                        Color(0xFF0B3A78),
+                        Color(0xFF0872E8)
+                      ]),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: Color(0x44000000), blurRadius: 18),
+                          BoxShadow(color: Color(0x33FFFFFF), spreadRadius: 6),
+                        ],
+                      ),
+                      child: const Icon(Icons.system_update_alt,
+                          size: 40, color: _blue),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Atualização disponível',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0x26FFFFFF),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0x55FFFFFF)),
+                      ),
+                      child: Text(
+                          newVersion.isEmpty ? appName : '$appName $newVersion',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+              Transform.translate(
+                offset: const Offset(0, -22),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: warnBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: const Border(
+                              left: BorderSide(
+                                  color: Color(0xFFFF9800), width: 5)),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: Color(0x2EFF9800),
+                                blurRadius: 16,
+                                offset: Offset(0, 6))
+                          ],
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.warning_amber_rounded,
+                                size: 28, color: Color(0xFFF57C00)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                      'Atenção: sem atualizar, a conexão pode falhar',
+                                      style: TextStyle(
+                                          color: warnText,
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                      'Se os dois computadores estiverem com versões diferentes, '
+                                      'o acesso remoto fica incompatível e o atendimento não funciona.',
+                                      style: TextStyle(
+                                          color: warnText,
+                                          fontSize: 13,
+                                          height: 1.4)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text('A atualização é rápida e o programa reabre sozinho.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: muted, fontSize: 13.5)),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: onUpdate,
+                        child: Ink(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                                colors: [_blue, _blueDark]),
+                            borderRadius: BorderRadius.circular(11),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Color(0x590A84FF),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 6))
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.download_rounded,
+                                  color: Colors.white, size: 20),
+                              SizedBox(width: 9),
+                              Text('Atualizar agora',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
