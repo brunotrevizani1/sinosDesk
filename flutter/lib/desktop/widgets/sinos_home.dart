@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
+import 'package:flutter_hbb/desktop/widgets/sinos_history.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:get/get.dart';
@@ -60,7 +61,15 @@ class _SinosHomeState extends State<SinosHome> with WindowListener {
     bind.mainOnMainWindowClose();
   }
 
-  void _connect() => connect(context, _idController.id);
+  void _connect() {
+    SinosHistory.record(_idController.id);
+    connect(context, _idController.id);
+  }
+
+  void _openHistory() => showSinosHistory(context, dark: _dark, onConnect: (id) {
+        _idController.text = formatID(id);
+        _connect();
+      });
 
   bool get _dark => Theme.of(context).brightness == Brightness.dark;
   Color get _pageColor => _dark ? const Color(0xFF0E1521) : _page;
@@ -295,7 +304,7 @@ class _SinosHomeState extends State<SinosHome> with WindowListener {
         ],
       );
 
-  Widget _cardTitle(IconData icon, String title) {
+  Widget _cardTitle(IconData icon, String title, {Widget? trailing}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
@@ -309,6 +318,7 @@ class _SinosHomeState extends State<SinosHome> with WindowListener {
           Text(title,
               style: TextStyle(
                   color: _textColor, fontSize: 14, fontWeight: FontWeight.w700)),
+          if (trailing != null) ...[const Spacer(), trailing],
         ],
       ),
     );
@@ -331,7 +341,22 @@ class _SinosHomeState extends State<SinosHome> with WindowListener {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _cardTitle(Icons.connected_tv_outlined, 'Acessar outro computador'),
+          _cardTitle(Icons.connected_tv_outlined, 'Acessar outro computador',
+              trailing: Tooltip(
+                message: 'Últimos atendimentos',
+                child: Material(
+                  color: _surface,
+                  shape: CircleBorder(side: BorderSide(color: _borderColor)),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _openHistory,
+                    child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Icon(Icons.history, size: 17, color: _textColor)),
+                  ),
+                ),
+              )),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(

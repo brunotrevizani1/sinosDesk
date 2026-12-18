@@ -103,6 +103,7 @@ Em `load_custom_client` (`src/common.rs`): impressora remota e conta/login.
 - Windows controlado: o mouse local tem prioridade; o remoto espera 2 s (`src/platform/local_mouse.rs`).
 - Sessão remota abre em escala adaptada; a tela inicial cresce junto com a janela.
 - Tela **Sobre**: aviso "baseado no RustDesk (AGPL-3.0)" e link do código-fonte.
+- **Histórico de atendimentos** (1.5.9, `flutter/lib/desktop/widgets/sinos_history.dart`): botão de relógio na barra "Acessar outro computador" abre um modal centralizado com os últimos computadores acessados (5 recentes; "Ver todos" mostra a lista com busca por nome/ID e grupos Hoje/Ontem/Esta semana/Mais antigos). Guardado só neste PC (opção local `sinos-history`, no máximo 200, um item por computador com o horário do último acesso). O nome vem do alias/nome do computador que o app já conhece; sem ele aparece só o ID. Não registra duração. Registro acontece ao clicar em Conectar (ou em "Conectar de novo").
 
 ## Pendências (anotado em 14/12/2026)
 
