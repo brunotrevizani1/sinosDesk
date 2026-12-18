@@ -115,10 +115,14 @@ class _SinosUpdateDialog extends StatelessWidget {
     final warnBg = dark ? const Color(0xFF3A2A10) : const Color(0xFFFFF4E5);
     final warnText = dark ? const Color(0xFFFFD9A0) : const Color(0xFF5A3500);
 
-    return Dialog(
-      backgroundColor: surface,
+    // Not `Dialog`: common.dart defines its own `Dialog` class (ambiguous import).
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Material(
+      color: surface,
+      elevation: 24,
       clipBehavior: Clip.antiAlias,
-      insetPadding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 470),
@@ -274,6 +278,8 @@ class _SinosUpdateDialog extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );
