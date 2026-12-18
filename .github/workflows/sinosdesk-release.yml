@@ -50,7 +50,7 @@ jobs:
           mkdir -p dl && cd dl
           get() { # workflow name, artifact name, directory
             local id
-            id=$(gh run list --repo "$REPO" --workflow "$1" --branch "$TAG" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+            id=$(gh run list --repo "$REPO" --workflow "$1" --branch "$TAG" --limit 20 --json databaseId,conclusion -q '[.[] | select(.conclusion=="success")][0].databaseId')
             if [ -z "$id" ] || [ "$id" = "null" ]; then
               echo "No successful run of '$1' for $TAG. Wait for it to finish (or run it again)."; exit 1
             fi
